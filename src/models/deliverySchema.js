@@ -8,6 +8,7 @@ import {
   boolean,
   varchar,
   pgEnum,
+  numeric,
 } from "drizzle-orm/pg-core";
 import { customer } from "./customerSchema.js";
 import { vehicle } from "./vehicleSchema.js";
@@ -31,6 +32,11 @@ export const productCategory = pgEnum("productCategory", [
   "OTHER",
 ]);
 export const paymentType = pgEnum("paymentType", ["ONLINE", "COD"]);
+export const pricingMethod = pgEnum("pricingMethod", [
+  "ALGORITHM",
+  "NEGOTIATED",
+  "MANUAL",
+]);
 
 export const delivery = pgTable("delivery", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -43,13 +49,48 @@ export const delivery = pgTable("delivery", {
   productImage: text("productImage").notNull(),
   productCategory: productCategory("productCategory").notNull(),
 
+  // Sender / Pickup
+  senderPhone: varchar("senderPhone", { length: 15 }).notNull(),
   pickupAddress: text("pickupAddress").notNull(),
-  deliveryAddress: text("deliveryAddress").notNull(),
+  pickupNote: text("pickupNote"),
+
   deliveryStatus: deliveryStatus("deliveryStatus").notNull(),
 
-  price: integer("price").notNull(),
+  // Pricing (Phase 1 — hybrid pricing support)
+  price: integer("price"), // Kept for backwards compatibility
+  estimatedPrice: integer("estimatedPrice"),
+  finalPrice: integer("finalPrice"),
+  pricingMethod: pricingMethod("pricingMethod").default("ALGORITHM"),
+
   paymentType: paymentType("paymentType").notNull(),
   quantity: integer("quantity").default(1),
 
+  recieverName: varchar("recieverName", { length: 255 }).notNull(),
+  recieverEmail: text("recieverEmail").notNull(),
+  recieverContact: varchar("recieverContact", { length: 15 }).notNull(),
+  deliveryAddress: text("deliveryAddress").notNull(),
+
+  // Coordinates
+  pickupLatitude: numeric("pickupLatitude", {
+    precision: 10,
+    scale: 8,
+  }).notNull(),
+  pickupLongitude: numeric("pickupLongitude", {
+    precision: 11,
+    scale: 8,
+  }).notNull(),
+  deliveryLatitude: numeric("deliveryLatitude", {
+    precision: 10,
+    scale: 8,
+  }).notNull(),
+  deliveryLongitude: numeric("deliveryLongitude", {
+    precision: 11,
+    scale: 8,
+  }).notNull(),
+
+  deliveryNote: text("deliveryNote"),
+
+  // Timestamps
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

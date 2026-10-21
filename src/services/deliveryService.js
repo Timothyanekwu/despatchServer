@@ -4,37 +4,75 @@ import { and, eq, or, desc, asc } from "drizzle-orm";
 import { vehicle } from "../models/vehicleSchema.js";
 import { AppError } from "../utils/customError.js";
 
+import { calculateEstimatedPrice } from "./pricingService.js";
+
 // CUSTOMER'S OPERATION
 export const createDelivery = async ({
   productName,
   productDescription,
   productImage,
   productCategory,
+  senderPhone,
   pickupAddress,
+  pickupNote,
+  pickupLatitude,
+  pickupLongitude,
+  recieverName,
+  recieverEmail,
+  recieverContact,
   deliveryAddress,
+  deliveryNote,
+  deliveryLatitude,
+  deliveryLongitude,
   paymentType,
   price,
+  estimatedPrice,
   quantity,
   customerId,
 }) => {
+  // If no price was explicitly provided, auto-calculate it using the pricing engine
+  let calculatedPrice = estimatedPrice || price;
+
+  if (!calculatedPrice) {
+    const estimateResult = await calculateEstimatedPrice({
+      pickupLatitude: Number(pickupLatitude),
+      pickupLongitude: Number(pickupLongitude),
+      deliveryLatitude: Number(deliveryLatitude),
+      deliveryLongitude: Number(deliveryLongitude),
+    });
+    calculatedPrice = estimateResult.data.estimatedPrice;
+  }
+
   // DATABASE OPERATION
   const [createdDelivery] = await db
     .insert(delivery)
     .values({
+      customerId,
       productName,
       productDescription,
       productImage,
       productCategory,
 
+      senderPhone,
       pickupAddress,
+      pickupNote,
+      pickupLatitude: String(pickupLatitude),
+      pickupLongitude: String(pickupLongitude),
+
+      recieverName,
+      recieverEmail,
+      recieverContact,
       deliveryAddress,
+      deliveryNote,
+      deliveryLatitude: String(deliveryLatitude),
+      deliveryLongitude: String(deliveryLongitude),
+
       deliveryStatus: "Pending",
-
       paymentType,
-      price,
-      quantity,
-
-      customerId,
+      estimatedPrice: calculatedPrice,
+      finalPrice: calculatedPrice,
+      pricingMethod: "ALGORITHM",
+      quantity: quantity || 1,
     })
     .returning();
 
@@ -55,9 +93,9 @@ export const pendingDeliveries = async ({ orderBy }) => {
 
       switch (order) {
         case "priceAsc":
-          return asc(delivery.price);
+          return asc(delivery.estimatedPrice);
         case "priceDesc":
-          return desc(delivery.price);
+          return desc(delivery.estimatedPrice);
         case "latest":
           return desc(delivery.createdAt);
         case "oldest":
@@ -235,9 +273,9 @@ export const customerHistory = async ({
 
       switch (order) {
         case "priceAsc":
-          return asc(delivery.price);
+          return asc(delivery.finalPrice);
         case "priceDesc":
-          return desc(delivery.price);
+          return desc(delivery.finalPrice);
         case "latest":
           return desc(delivery.createdAt);
         case "oldest":
@@ -272,9 +310,9 @@ export const riderHistory = async ({ riderId, deliveryStatus, orderBy }) => {
 
       switch (order) {
         case "priceAsc":
-          return asc(delivery.price);
+          return asc(delivery.finalPrice);
         case "priceDesc":
-          return desc(delivery.price);
+          return desc(delivery.finalPrice);
         case "latest":
           return desc(delivery.createdAt);
         case "oldest":

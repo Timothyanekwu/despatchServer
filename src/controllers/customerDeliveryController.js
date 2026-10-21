@@ -12,31 +12,9 @@ import {
 
 export const custCreateDelivery = async (req, res) => {
   try {
-    const {
-      productName,
-      productDescription,
-      productImage,
-      productCategory,
-      pickupAddress,
-      deliveryAddress,
-      paymentType,
-      price,
-      quantity,
-    } = req.body;
-
     const customerId = req.customer.id;
 
-    const validateDelivery = deliveryValidator.safeParse({
-      productName,
-      productDescription,
-      productImage,
-      productCategory,
-      pickupAddress,
-      deliveryAddress,
-      paymentType,
-      price,
-      quantity,
-    });
+    const validateDelivery = deliveryValidator.safeParse(req.body);
 
     if (!validateDelivery.success) {
       return res.status(400).json({
@@ -47,16 +25,8 @@ export const custCreateDelivery = async (req, res) => {
     }
 
     const result = await createDelivery({
-      productName,
-      productDescription,
-      productImage,
-      productCategory,
-      pickupAddress,
-      deliveryAddress,
-      paymentType,
-      price,
-      quantity,
-      customerId: customerId,
+      ...validateDelivery.data,
+      customerId,
     });
 
     return res.status(201).json({

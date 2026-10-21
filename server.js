@@ -12,6 +12,7 @@ import customerAuthRoutes from "./src/routes/customerAuthRoutes.js";
 import vehicleRegistrationRoutes from "./src/routes/vehicleRegistRoutes.js";
 import customerDeliveryRoutes from "./src/routes/customerDeliveryRoutes.js";
 import riderDeliveryRoutes from "./src/routes/riderDeliveryRoutes.js";
+import riderPricingRoutes from "./src/routes/riderPricingRoutes.js";
 
 // ──────────────────────────────────────────
 // Initialise Express app
@@ -42,6 +43,7 @@ app.use("/api/v1/auth/customer", customerAuthRoutes);
 app.use("/api/v1/vehicle", vehicleRegistrationRoutes);
 app.use("/api/v1/customer/delivery", customerDeliveryRoutes);
 app.use("/api/v1/rider/delivery", riderDeliveryRoutes);
+app.use("/api/v1/rider/pricing", riderPricingRoutes);
 // ──────────────────────────────────────────
 // Error handling
 // ──────────────────────────────────────────

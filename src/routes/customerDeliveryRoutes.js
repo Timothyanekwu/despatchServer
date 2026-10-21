@@ -5,6 +5,7 @@ import {
   custCancelDelivery,
   custHistory,
 } from "../controllers/customerDeliveryController.js";
+import { getEstimate } from "../controllers/pricingController.js";
 
 const customerDeliveryRoutes = express.Router();
 
@@ -12,6 +13,7 @@ const customerDeliveryRoutes = express.Router();
 customerDeliveryRoutes.use(verifyCustomerToken);
 
 // CUSTOMER'S DELIVERY ROUTES
+customerDeliveryRoutes.post("/estimate", getEstimate);
 customerDeliveryRoutes.post("/create-delivery", custCreateDelivery);
 customerDeliveryRoutes.patch("/cancel-delivery", custCancelDelivery);
 customerDeliveryRoutes.get("/history", custHistory);

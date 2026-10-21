@@ -6,6 +6,7 @@ import * as riderSchema from "./models/riderSchema.js";
 import * as vehicleSchema from "./models/vehicleSchema.js";
 import * as customerSchema from "./models/customerSchema.js";
 import * as deliverySchema from "./models/deliverySchema.js";
+import * as riderPricingSchema from "./models/riderPricingSchema.js";
 
 const { Pool } = pg;
 
@@ -34,6 +35,7 @@ const db = drizzle(pool, {
     ...vehicleSchema,
     ...customerSchema,
     ...deliverySchema,
+    ...riderPricingSchema,
   },
 });
 
