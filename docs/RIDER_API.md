@@ -103,11 +103,7 @@ type OrderBy = "priceAsc" | "priceDesc" | "latest" | "oldest";
 Pricing distance brackets:
 
 ```ts
-type DistanceBracket =
-  | "0_3KM"
-  | "3_10KM"
-  | "10_25KM"
-  | "25_PLUS_KM";
+type DistanceBracket = "0_3KM" | "3_10KM" | "10_25KM" | "25_PLUS_KM";
 ```
 
 ## Important Frontend Notes
@@ -121,20 +117,20 @@ type DistanceBracket =
 
 ## Endpoint Summary
 
-| Method | Path | Auth | Purpose |
-| --- | --- | --- | --- |
-| POST | `/auth/rider/signup` | No | Create rider account |
-| POST | `/auth/rider/login` | No | Login rider |
-| POST | `/vehicle/register` | Yes | Register rider vehicle |
-| GET | `/rider/delivery/get-vehicles` | Yes | Get rider vehicles |
-| GET | `/rider/delivery/pending-deliveries` | Yes | Browse available pending deliveries |
-| PATCH | `/rider/delivery/accept-delivery` | Yes | Accept a pending delivery |
-| PATCH | `/rider/delivery/confirm-pickup` | Yes | Mark accepted delivery as picked up |
-| PATCH | `/rider/delivery/delivered-product` | Yes | Mark in-transit delivery as delivered |
-| PATCH | `/rider/delivery/cancel-delivery` | Yes | Release rider's assigned delivery |
-| GET | `/rider/delivery/history` | Yes | Get rider assigned delivery history |
-| POST | `/rider/pricing` | Yes | Create or update rider rate card |
-| GET | `/rider/pricing` | Yes | Get rider rate card |
+| Method | Path                                 | Auth | Purpose                               |
+| ------ | ------------------------------------ | ---- | ------------------------------------- |
+| POST   | `/auth/rider/signup`                 | No   | Create rider account                  |
+| POST   | `/auth/rider/login`                  | No   | Login rider                           |
+| POST   | `/vehicle/register`                  | Yes  | Register rider vehicle                |
+| GET    | `/rider/delivery/get-vehicles`       | Yes  | Get rider vehicles                    |
+| GET    | `/rider/delivery/pending-deliveries` | Yes  | Browse available pending deliveries   |
+| PATCH  | `/rider/delivery/accept-delivery`    | Yes  | Accept a pending delivery             |
+| PATCH  | `/rider/delivery/confirm-pickup`     | Yes  | Mark accepted delivery as picked up   |
+| PATCH  | `/rider/delivery/delivered-product`  | Yes  | Mark in-transit delivery as delivered |
+| PATCH  | `/rider/delivery/cancel-delivery`    | Yes  | Release rider's assigned delivery     |
+| GET    | `/rider/delivery/history`            | Yes  | Get rider assigned delivery history   |
+| POST   | `/rider/pricing`                     | Yes  | Create or update rider rate card      |
+| GET    | `/rider/pricing`                     | Yes  | Get rider rate card                   |
 
 ## Data Shapes
 
@@ -399,8 +395,9 @@ Success response: `201 Created`
 
 Possible errors:
 
-- `400`: validation failed.
+- `400`: validation failed, or rider already has the maximum of 4 registered vehicles.
 - `401`: missing or invalid token.
+- `404`: rider not found.
 - `409`: vehicle with the same plate number already exists.
 - `500`: internal server error.
 
@@ -465,9 +462,9 @@ Returns deliveries that are available for riders to accept. These are deliveries
 
 Query parameters:
 
-| Name | Required | Values | Default |
-| --- | --- | --- | --- |
-| `orderBy` | No | `priceAsc`, `priceDesc`, `latest`, `oldest` | `latest` |
+| Name      | Required | Values                                      | Default  |
+| --------- | -------- | ------------------------------------------- | -------- |
+| `orderBy` | No       | `priceAsc`, `priceDesc`, `latest`, `oldest` | `latest` |
 
 Success response: `200 OK`
 
@@ -744,10 +741,10 @@ Returns deliveries assigned to the authenticated rider.
 
 Query parameters:
 
-| Name | Required | Values | Default |
-| --- | --- | --- | --- |
-| `deliveryStatus` | No | `Pending`, `Accepted`, `In_transit`, `Delivered`, `Cancelled` | none |
-| `orderBy` | No | `priceAsc`, `priceDesc`, `latest`, `oldest` | `latest` |
+| Name             | Required | Values                                                        | Default  |
+| ---------------- | -------- | ------------------------------------------------------------- | -------- |
+| `deliveryStatus` | No       | `Pending`, `Accepted`, `In_transit`, `Delivered`, `Cancelled` | none     |
+| `orderBy`        | No       | `priceAsc`, `priceDesc`, `latest`, `oldest`                   | `latest` |
 
 Success response: `200 OK`
 
@@ -877,13 +874,13 @@ GET /api/v1/rider/pricing?vehicleId=f67c8d48-7e7e-4a94-8f21-c8e5dcb727f8
 Authorization: Bearer <rider_token>
 ```
 
-Returns active pricing entries for the authenticated rider. If `vehicleId` is omitted, returns active pricing entries for all of the rider's vehicles.
+Returns active pricing entries for the authenticated rider, grouped by `vehicleId` with brackets sorted in ascending distance order (`0_3KM`, `3_10KM`, `10_25KM`, `25_PLUS_KM`). If `vehicleId` is omitted, returns rate cards for all of the rider's vehicles.
 
 Query parameters:
 
-| Name | Required | Values |
-| --- | --- | --- |
-| `vehicleId` | No | Valid vehicle UUID |
+| Name        | Required | Values             |
+| ----------- | -------- | ------------------ |
+| `vehicleId` | No       | Valid vehicle UUID |
 
 Success response: `200 OK`
 
@@ -893,15 +890,20 @@ Success response: `200 OK`
   "message": "Pricing retrieved successfully",
   "data": [
     {
-      "id": "36928f81-2083-4cae-b900-05e0717ffef3",
-      "riderId": "146bdcf7-5d8f-49ef-a6d3-9d8efa3fcae0",
       "vehicleId": "f67c8d48-7e7e-4a94-8f21-c8e5dcb727f8",
-      "distanceBracket": "0_3KM",
-      "baseFee": 1000,
-      "perKmRate": 150,
-      "isActive": true,
-      "createdAt": "2026-10-14T10:00:00.000Z",
-      "updatedAt": "2026-10-14T10:00:00.000Z"
+      "brackets": [
+        {
+          "id": "36928f81-2083-4cae-b900-05e0717ffef3",
+          "riderId": "146bdcf7-5d8f-49ef-a6d3-9d8efa3fcae0",
+          "vehicleId": "f67c8d48-7e7e-4a94-8f21-c8e5dcb727f8",
+          "distanceBracket": "0_3KM",
+          "baseFee": 1000,
+          "perKmRate": 150,
+          "isActive": true,
+          "createdAt": "2026-10-14T10:00:00.000Z",
+          "updatedAt": "2026-10-14T10:00:00.000Z"
+        }
+      ]
     }
   ]
 }
@@ -960,7 +962,7 @@ Recommended local normalized auth object:
 ```ts
 const normalized = {
   rider: response.data.data,
-  token: response.data.token
+  token: response.data.token,
 };
 ```
 
@@ -1046,12 +1048,12 @@ In_transit -> Pending
 
 Recommended UI by status:
 
-| Status | Screen State | Primary Action |
-| --- | --- | --- |
-| `Accepted` | Rider has accepted but not picked up | Confirm pickup |
-| `In_transit` | Rider has picked up item | Mark delivered |
-| `Delivered` | Job completed | Show in history |
-| `Pending` | Job is not assigned to this rider | Show in marketplace |
+| Status       | Screen State                         | Primary Action      |
+| ------------ | ------------------------------------ | ------------------- |
+| `Accepted`   | Rider has accepted but not picked up | Confirm pickup      |
+| `In_transit` | Rider has picked up item             | Mark delivered      |
+| `Delivered`  | Job completed                        | Show in history     |
+| `Pending`    | Job is not assigned to this rider    | Show in marketplace |
 
 Action mapping:
 
@@ -1090,14 +1092,14 @@ Empty states:
 
 Recommended frontend mapping:
 
-| Status | Meaning | Frontend Action |
-| --- | --- | --- |
-| `400` | Validation issue | Show field-level error when possible |
-| `401` | Missing, expired, or invalid token | Clear session and redirect to login |
-| `403` | Forbidden business action | Show message and refresh relevant data |
-| `404` | Missing data or state changed | Treat list endpoints as empty; for actions, refresh screen |
-| `409` | Duplicate resource | Show conflict message, usually email or plate number |
-| `500` | Server error | Show retry state and log details |
+| Status | Meaning                            | Frontend Action                                            |
+| ------ | ---------------------------------- | ---------------------------------------------------------- |
+| `400`  | Validation issue                   | Show field-level error when possible                       |
+| `401`  | Missing, expired, or invalid token | Clear session and redirect to login                        |
+| `403`  | Forbidden business action          | Show message and refresh relevant data                     |
+| `404`  | Missing data or state changed      | Treat list endpoints as empty; for actions, refresh screen |
+| `409`  | Duplicate resource                 | Show conflict message, usually email or plate number       |
+| `500`  | Server error                       | Show retry state and log details                           |
 
 Client error parser:
 
@@ -1115,15 +1117,15 @@ const API_BASE_URL = "http://localhost:5000/api/v1";
 async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
-  token?: string
+  token?: string,
 ): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers || {})
-    }
+      ...(options.headers || {}),
+    },
   });
 
   const body = await response.json().catch(() => ({}));
@@ -1132,7 +1134,7 @@ async function apiRequest<T>(
     throw {
       status: response.status,
       message: body?.error || body?.message || "Request failed",
-      body
+      body,
     };
   }
 
@@ -1150,11 +1152,14 @@ export function loginRider(payload: { email: string; password: string }) {
     data: RiderAuthResponseData;
   }>("/auth/rider/login", {
     method: "POST",
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
 }
 
-export function getPendingDeliveries(token: string, orderBy: OrderBy = "latest") {
+export function getPendingDeliveries(
+  token: string,
+  orderBy: OrderBy = "latest",
+) {
   return apiRequest<{
     success: true;
     message: string;
@@ -1164,16 +1169,20 @@ export function getPendingDeliveries(token: string, orderBy: OrderBy = "latest")
 
 export function acceptDelivery(
   token: string,
-  payload: { deliveryId: string; vehicleId: string }
+  payload: { deliveryId: string; vehicleId: string },
 ) {
   return apiRequest<{
     success: true;
     message: string;
     data: Delivery;
-  }>("/rider/delivery/accept-delivery", {
-    method: "PATCH",
-    body: JSON.stringify(payload)
-  }, token);
+  }>(
+    "/rider/delivery/accept-delivery",
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+    token,
+  );
 }
 ```
 

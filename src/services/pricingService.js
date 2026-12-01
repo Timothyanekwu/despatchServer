@@ -34,7 +34,11 @@ export const upsertRiderPricing = async ({ riderId, pricingEntries }) => {
   for (const vehicleId of vehicleIds) {
     const validVehicle = await db.query.vehicle.findFirst({
       where: (v, { eq, and }) =>
-        and(eq(v.id, vehicleId), eq(v.riderId, riderId), eq(v.isApproved, true)),
+        and(
+          eq(v.id, vehicleId),
+          eq(v.riderId, riderId),
+          eq(v.isApproved, true),
+        ),
     });
 
     if (!validVehicle) {
@@ -94,8 +98,16 @@ export const upsertRiderPricing = async ({ riderId, pricingEntries }) => {
   };
 };
 
+// Canonical bracket display order
+const BRACKET_ORDER = {
+  "0_3KM": 0,
+  "3_10KM": 1,
+  "10_25KM": 2,
+  "25_PLUS_KM": 3,
+};
+
 // ──────────────────────────────────────────
-// RIDER'S OPERATION: Get my pricing rate card
+// RIDER'S OPERATION: Get my pricing rate card (grouped by vehicleId)
 // ──────────────────────────────────────────
 export const getRiderPricing = async ({ riderId, vehicleId }) => {
   const conditions = [
@@ -112,8 +124,26 @@ export const getRiderPricing = async ({ riderId, vehicleId }) => {
     .from(riderPricing)
     .where(and(...conditions));
 
+  const groupedByVehicle = new Map();
+
+  for (const row of pricingData) {
+    if (!groupedByVehicle.has(row.vehicleId)) {
+      groupedByVehicle.set(row.vehicleId, []);
+    }
+    groupedByVehicle.get(row.vehicleId).push(row);
+  }
+
+  const groupedData = Array.from(groupedByVehicle, ([vId, brackets]) => ({
+    vehicleId: vId,
+    brackets: brackets.sort(
+      (a, b) =>
+        (BRACKET_ORDER[a.distanceBracket] ?? 99) -
+        (BRACKET_ORDER[b.distanceBracket] ?? 99),
+    ),
+  }));
+
   return {
-    data: pricingData,
+    data: groupedData,
   };
 };
 
@@ -178,5 +208,3 @@ export const calculateEstimatedPrice = async ({
     },
   };
 };
-
-
